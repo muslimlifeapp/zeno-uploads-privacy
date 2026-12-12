@@ -1,5 +1,5 @@
 # Xeno studio address for the Android app.
 # Line 1 = the tunnel base URL, nothing else on that line.
 # Line 2 = heartbeat, epoch seconds (optional; the app falls back to Last-Modified).
-https://maybe-cite-constitution-basically.trycloudflare.com
-1797083012
+https://dirt-developments-flickr-funeral.trycloudflare.com
+1797083968

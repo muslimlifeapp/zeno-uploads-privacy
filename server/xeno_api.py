@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -52,10 +53,23 @@ def health():
     return d
 
 
+_MODEL_LOCK = threading.Lock()
+FAIL = "حاولت أرد ومقدرتش"
+
+
 def answer(text, uid="app"):
     import xr
-    r = xr._mrep(text, uid)
-    return r or ""
+    last = ""
+    for attempt in (1, 2):
+        with _MODEL_LOCK:
+            try:
+                last = xr._mrep(text, uid) or ""
+            except Exception as e:
+                last = ""
+        if last and FAIL not in last:
+            return last
+        time.sleep(2)
+    raise RuntimeError("model did not answer")
 
 
 class H(BaseHTTPRequestHandler):
@@ -118,7 +132,7 @@ class H(BaseHTTPRequestHandler):
         try:
             rep = answer(text)
         except Exception as e:
-            return self._send(500, {"ok": False, "error": "answer failed: %s" % e})
+            return self._send(502, {"ok": False, "error": "model did not answer", "detail": str(e)[:120]})
         return self._send(200, {"ok": True, "reply": rep, "seconds": round(time.time() - t0, 2)})
 
 
