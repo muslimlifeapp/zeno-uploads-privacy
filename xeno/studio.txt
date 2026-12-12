@@ -1,5 +1,5 @@
 # Xeno studio address for the Android app.
 # Line 1 = the tunnel base URL, nothing else on that line.
 # Line 2 = heartbeat, epoch seconds (optional; the app falls back to Last-Modified).
-https://powerpoint-phi-hartford-several.trycloudflare.com
-1797082475
+https://curve-weekend-subtle-vista.trycloudflare.com
+1797082803
