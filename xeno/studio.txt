@@ -1,5 +1,4 @@
 # Xeno studio address for the Android app.
-# Line 1 = the tunnel base URL, nothing else on that line.
-# Line 2 = heartbeat, epoch seconds (optional; the app falls back to Last-Modified).
+# The first line that is not a comment is the tunnel base URL. That is the only value here.
+# How old the address is = this file's Last-Modified header. There is no heartbeat line.
 https://though-expo-supervision-writings.trycloudflare.com
-1797085589
