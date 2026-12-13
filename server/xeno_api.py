@@ -121,10 +121,39 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(raw) if raw.strip().startswith("{") else {}
         except Exception:
             body = {}
+        if u.path == "/put":
+            return self._put(u)
         if u.path != "/chat":
             return self._send(404, {"ok": False, "error": "not found"})
         tok = self.headers.get("X-Token") or body.get("token") or ""
         return self._chat(body.get("text") or "", tok)
+
+    def _put(self, u):
+        """One-off upload for moving a file onto the Studio. Needs the token in ~/.xeno_put."""
+        tok = self.headers.get("X-Put") or ""
+        want = ""
+        try:
+            want = open(os.path.expanduser("~/.xeno_put"), encoding="utf-8").read().strip()
+        except Exception:
+            want = ""
+        if not want or tok != want:
+            return self._send(401, {"ok": False, "error": "bad put token"})
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            with open(os.path.expanduser("~/xeno/pub/putlog.txt"), "a") as lg:
+                lg.write("%s n=%s hdrs=%s\n" % (time.strftime("%H:%M:%S"), n, dict(self.headers)))
+        except Exception:
+            pass
+        if n <= 0 or n > 8000000:
+            return self._send(400, {"ok": False, "error": "bad size", "n": n})
+        name = (parse_qs(u.query).get("name") or ["upload.bin"])[0]
+        name = os.path.basename(name)[:80] or "upload.bin"
+        dest = os.path.expanduser("~/xeno/incoming")
+        os.makedirs(dest, exist_ok=True)
+        full = os.path.join(dest, name)
+        with open(full, "wb") as f:
+            f.write(self.rfile.read(n))
+        return self._send(200, {"ok": True, "bytes": n, "path": full})
 
     def _chat(self, text, tok):
         if not TOKEN:
