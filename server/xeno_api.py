@@ -197,5 +197,31 @@ def main():
     srv.serve_forever()
 
 
+try:
+    import xeno_routes as _R
+    _C = [v for k, v in list(globals().items()) if isinstance(v, type) and hasattr(v, 'do_GET')]
+    if _C:
+        _K = _C[-1]
+        _o = _K.do_GET
+        def _g(self):
+            from urllib.parse import urlparse
+            _u = urlparse(self.path)
+            if _u.path in ('/dl', '/job'):
+                return _R.handle(self, _u)
+            return _o(self)
+        _K.do_GET = _g
+        _o2 = _K.do_POST
+        def _p(self):
+            from urllib.parse import urlparse, parse_qs
+            _u = urlparse(self.path)
+            if _u.path == '/upload':
+                return _R.up(self, parse_qs(_u.query or ''))
+            return _o2(self)
+        _K.do_POST = _p
+        print('routes wired')
+except Exception as _e:
+    print('wire fail', _e)
+
 if __name__ == "__main__":
     main()
+
