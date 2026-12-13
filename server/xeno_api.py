@@ -95,8 +95,14 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/chat":
             q = parse_qs(u.query)
             return self._chat((q.get("text") or [""])[0], (q.get("t") or [""])[0])
+        if u.path == "/commands":
+            try:
+                import xcat
+                return self._send(200, xcat.catalog())
+            except Exception as ex:
+                return self._send(500, {"ok": False, "error": "catalog: %s" % ex})
         if u.path in ("/", "/index.html"):
-            return self._send(200, {"ok": True, "service": "xeno-bridge", "endpoints": ["/health", "/chat"]})
+            return self._send(200, {"ok": True, "service": "xeno-bridge", "endpoints": ["/health", "/chat", "/commands"]})
         return self._send(404, {"ok": False, "error": "not found"})
 
     def do_OPTIONS(self):
