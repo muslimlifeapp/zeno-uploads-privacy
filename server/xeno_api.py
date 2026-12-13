@@ -144,16 +144,36 @@ class H(BaseHTTPRequestHandler):
                 lg.write("%s n=%s hdrs=%s\n" % (time.strftime("%H:%M:%S"), n, dict(self.headers)))
         except Exception:
             pass
-        if n <= 0 or n > 8000000:
-            return self._send(400, {"ok": False, "error": "bad size", "n": n})
+        if (self.headers.get("Transfer-Encoding") or "").lower() == "chunked":
+            body = b""
+            while True:
+                line = self.rfile.readline().strip()
+                if not line:
+                    break
+                try:
+                    size = int(line.split(b";")[0], 16)
+                except Exception:
+                    break
+                if size == 0:
+                    self.rfile.readline()
+                    break
+                body += self.rfile.read(size)
+                self.rfile.read(2)
+            data = body
+        else:
+            if n <= 0 or n > 8000000:
+                return self._send(400, {"ok": False, "error": "bad size", "n": n})
+            data = self.rfile.read(n)
+        if not data or len(data) > 8000000:
+            return self._send(400, {"ok": False, "error": "bad body", "got": len(data)})
         name = (parse_qs(u.query).get("name") or ["upload.bin"])[0]
         name = os.path.basename(name)[:80] or "upload.bin"
         dest = os.path.expanduser("~/xeno/incoming")
         os.makedirs(dest, exist_ok=True)
         full = os.path.join(dest, name)
         with open(full, "wb") as f:
-            f.write(self.rfile.read(n))
-        return self._send(200, {"ok": True, "bytes": n, "path": full})
+            f.write(data)
+        return self._send(200, {"ok": True, "bytes": len(data), "path": full})
 
     def _chat(self, text, tok):
         if not TOKEN:
