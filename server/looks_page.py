@@ -54,7 +54,7 @@ def _html():
     cards = []
     for k, ar, desc in LOOKS:
         sel = ' sel' if k == cur else ''
-        tag = '<i>المختار دلوقتي</i>' if k == cur else ''
+        tag = '<i>اللوك الحالي</i>' if k == cur else ''
         cards.append(
             '<a class="c%s" href="/looks/pick?name=%s">'
             '<video src="/looks/v/%s.mp4#t=0.6" autoplay muted loop playsinline preload="metadata"></video>'
@@ -64,8 +64,8 @@ def _html():
         '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<title>اللوكس</title><style>%s</style></head><body>'
-        '<h1>لوك الفيديو الجاي</h1>'
-        '<p class="sub">دوس على أي لوك يتحفظ كاختيار للمونتاج الجاي. المعاينة من كليب حقيقي.</p>'
+        '<h1>لوك الفيديوهات</h1>'
+        '<p class="sub">اللوك اللي تختاره بيتطبق على كل فيديو لحد ما تغيّره.</p>'
         '<div class="g">%s</div></body></html>' % (CSS, ''.join(cards))
     )
 
