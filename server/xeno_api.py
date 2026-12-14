@@ -222,6 +222,22 @@ try:
 except Exception as _e:
     print('wire fail', _e)
 
+try:
+    import looks_page as _LP
+    _LC=[v for k,v in list(globals().items()) if isinstance(v,type) and hasattr(v,"do_GET")]
+    if _LC:
+        _LK=_LC[-1]; _lo=_LK.do_GET
+        def _lg(self):
+            from urllib.parse import urlparse
+            _u=urlparse(self.path)
+            if _u.path.startswith("/looks"):
+                return _LP.handle(self,_u)
+            return _lo(self)
+        _LK.do_GET=_lg
+        print("looks wired")
+except Exception as _e:
+    print("looks wire fail", _e)
+
 if __name__ == "__main__":
     main()
 
