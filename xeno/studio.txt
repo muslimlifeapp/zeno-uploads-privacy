@@ -1,5 +1,5 @@
 # Xeno studio address for the Android app.
 # The first line that is not a comment is the tunnel base URL. That is the only value here.
 # How old the address is = this file's Last-Modified header. There is no heartbeat line.
-https://adoption-characters-registration-nextel.trycloudflare.com
-# xeno-ready: 2026-12-16T21:19:20Z health=ok
+https://gkmtp-35-223-54-128.free.pinggy.net
+# xeno-ready: 2026-12-16T21:19:47Z health=ok via pinggy
