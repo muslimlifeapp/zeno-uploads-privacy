@@ -2,4 +2,4 @@
 # The first line that is not a comment is the tunnel base URL. That is the only value here.
 # How old the address is = this file's Last-Modified header. There is no heartbeat line.
 https://syndicate-transcription-republican-agreement.trycloudflare.com
-# xeno-ready: 2026-12-17T10:14:38Z health=ok
+# xeno-ready: 2026-12-17T10:30:17Z health=ok
