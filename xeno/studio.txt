@@ -1,5 +1,5 @@
 # Xeno studio address for the Android app.
 # The first line that is not a comment is the tunnel base URL. That is the only value here.
 # How old the address is = this file's Last-Modified header. There is no heartbeat line.
-https://ufopi-34-10-53-117.free.pinggy.net
-# xeno-ready: 2026-12-17T17:36:04Z health=ok via pinggy
+https://competition-instructions-couple-previews.trycloudflare.com
+# xeno-ready: 2026-12-17T17:36:38Z health=ok
