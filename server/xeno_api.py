@@ -116,7 +116,7 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
-        n = int(self.headers.get("Content-Length") or 0)
+        n = 0 if self.path.startswith("/put") else int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n).decode("utf-8", "replace") if n else ""
         try:
             body = json.loads(raw) if raw.strip().startswith("{") else {}
