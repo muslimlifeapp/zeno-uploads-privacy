@@ -18,6 +18,7 @@ from urllib.parse import urlparse, parse_qs
 
 BOT = os.environ.get("XENO_DIR", os.path.expanduser("~/xeno"))
 TOKEN = os.environ.get("XENO_API_TOKEN", "")
+APPTOK = os.environ.get("XENO_APP_TOKEN", "")
 PORT = int(os.environ.get("XENO_API_PORT", "8098"))
 MAXTEXT = 2000
 
@@ -123,6 +124,8 @@ class H(BaseHTTPRequestHandler):
             body = {}
         if u.path == "/put":
             return self._put(u)
+        if u.path in ("/v1/chat/completions", "/chat/completions"):
+            return self._oai(body)
         if u.path != "/chat":
             return self._send(404, {"ok": False, "error": "not found"})
         tok = self.headers.get("X-Token") or body.get("token") or ""
@@ -189,6 +192,65 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             return self._send(502, {"ok": False, "error": "model did not answer", "detail": str(e)[:120]})
         return self._send(200, {"ok": True, "reply": rep, "seconds": round(time.time() - t0, 2)})
+
+
+    def _oai(self, body):
+        """OpenAI-shaped chat for the app: messages[] in, choices[] out.
+
+        Needs X-Token = XENO_APP_TOKEN (separate from the /chat token).
+        Same model, same system prompt (xr.P + xr.CAP) and same sampling as the
+        Telegram handler, but its own max_tokens so app answers are not cut short.
+        """
+        tok = self.headers.get("X-Token") or body.get("token") or ""
+        if not APPTOK:
+            return self._send(503, {"error": {"message": "no app token configured"}})
+        if tok != APPTOK:
+            return self._send(401, {"error": {"message": "bad token"}})
+        msgs = body.get("messages") or []
+        if not isinstance(msgs, list) or not msgs:
+            return self._send(400, {"error": {"message": "messages[] required"}})
+        try:
+            want = int(body.get("max_tokens") or 800)
+        except Exception:
+            want = 800
+        want = max(64, min(want, 1200))
+        t0 = time.time()
+        try:
+            import xr
+            sysmsg = (getattr(xr, "P", "") or "") + (getattr(xr, "CAP", "") or "")
+            conv = []
+            if sysmsg:
+                conv.append({"role": "system", "content": sysmsg})
+            for m in msgs[-12:]:
+                if not isinstance(m, dict):
+                    continue
+                role = str(m.get("role") or "user")
+                if role not in ("user", "assistant", "system"):
+                    role = "user"
+                cont = str(m.get("content") or "").strip()
+                if cont:
+                    conv.append({"role": role, "content": cont[:MAXTEXT]})
+            if not any(x["role"] == "user" for x in conv):
+                return self._send(400, {"error": {"message": "no user message"}})
+            payload = {"messages": conv, "max_tokens": want,
+                       "temperature": 0.4, "top_p": 0.85, "top_k": 20,
+                       "repeat_penalty": 1.15,
+                       "chat_template_kwargs": {"enable_thinking": False}}
+            with xr._ASK_LOCK:
+                d = xr.j("http://127.0.0.1:%d/v1/chat/completions" % xr.PORT, payload, 300)
+            rep = ((d.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+            us = d.get("usage", {}) or {}
+        except Exception as e:
+            return self._send(502, {"error": {"message": "model did not answer", "detail": str(e)[:160]}})
+        return self._send(200, {
+            "id": "chatcmpl-%d" % int(t0),
+            "object": "chat.completion",
+            "created": int(t0),
+            "model": "xeno",
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": rep.strip()}, "finish_reason": "stop"}],
+            "usage": us,
+            "seconds": round(time.time() - t0, 2),
+        })
 
 
 def main():
