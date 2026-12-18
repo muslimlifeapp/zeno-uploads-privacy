@@ -25,3 +25,25 @@ Fix: pass the bytes already read in `do_POST` into `_put` instead of reading aga
 (the free plan restarts the studio every ~4 hours), so always read it with a cache-buster
 (`?x=<timestamp>`): GitHub raw serves a stale copy for a few minutes.
 Stable human link: https://muslimlifeapp.github.io/zeno-uploads-privacy/xeno/go.html
+## Tunnel publishers (18 Dec 2026)
+
+Two supervisors run side by side: `bridge_up.sh` (cloudflare quick tunnel) and
+`pg_up.sh` (pinggy, silent fallback). Before this date both wrote studio.txt, so
+the published address flapped: cloudflare would publish a quick-tunnel URL whose
+hostname had no DNS record yet, pinggy saw the published address fail and wrote
+its own URL back.
+
+Rules now:
+
+- `bridge_up.sh` publishes a cloudflare URL only after `curl <url>/health` returns
+  200 from the internet (two tries), not just the local :8098 check.
+- `pg_up.sh` publishes pinggy only when the cloudflare URL fails two checks in a
+  row AND the currently published address is dead. Pinggy stays installed and
+  silent otherwise. Its free tunnels still expire after 60 minutes, so it is a
+  fallback, never the primary.
+- Backups: `bridge_up.sh.bak-cfonly`, `pg_up.sh.bak-cfonly`.
+- Revert: copy the backups back, then
+  `pkill -f xeno/bridge_up.sh; pkill -f xeno/pg_up.sh; cd ~/xeno;
+   setsid nohup bash bridge_up.sh >> pub/bridge_sup.log 2>&1 &
+   setsid nohup bash pg_up.sh >> pub/pg.log 2>&1 &`
+  Restarting the supervisors does not touch the bridge process or the tunnel.
