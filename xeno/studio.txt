@@ -1,5 +1,5 @@
 # Xeno studio address for the Android app.
 # The first line that is not a comment is the tunnel base URL. That is the only value here.
 # How old the address is = this file's Last-Modified header. There is no heartbeat line.
-https://qymnc-35-255-118-157.free.pinggy.net
-# xeno-ready: 2026-12-19T06:11:05Z health=ok via pinggy
+https://contributions-dialog-unto-sage.trycloudflare.com
+# xeno-ready: 2026-12-19T06:11:55Z health=ok
