@@ -19,6 +19,7 @@ from urllib.parse import urlparse, parse_qs
 BOT = os.environ.get("XENO_DIR", os.path.expanduser("~/xeno"))
 TOKEN = os.environ.get("XENO_API_TOKEN", "")
 APPTOK = os.environ.get("XENO_APP_TOKEN", "")
+TOOLTOK = os.environ.get("XENO_TOOL_TOKEN", "")
 PORT = int(os.environ.get("XENO_API_PORT", "8098"))
 MAXTEXT = 2000
 
@@ -126,6 +127,8 @@ class H(BaseHTTPRequestHandler):
             return self._put(u)
         if u.path in ("/v1/chat/completions", "/chat/completions"):
             return self._oai(body)
+        if u.path in ("/v1/tool/chat/completions", "/tool/chat/completions"):
+            return self._oai(body, tool=True)
         if u.path != "/chat":
             return self._send(404, {"ok": False, "error": "not found"})
         tok = self.headers.get("X-Token") or body.get("token") or ""
@@ -194,7 +197,7 @@ class H(BaseHTTPRequestHandler):
         return self._send(200, {"ok": True, "reply": rep, "seconds": round(time.time() - t0, 2)})
 
 
-    def _oai(self, body):
+    def _oai(self, body, tool=False):
         """OpenAI-shaped chat for the app: messages[] in, choices[] out.
 
         Needs X-Token = XENO_APP_TOKEN (separate from the /chat token).
@@ -202,10 +205,16 @@ class H(BaseHTTPRequestHandler):
         Telegram handler, but its own max_tokens so app answers are not cut short.
         """
         tok = self.headers.get("X-Token") or body.get("token") or ""
-        if not APPTOK:
-            return self._send(503, {"error": {"message": "no app token configured"}})
-        if tok != APPTOK:
-            return self._send(401, {"error": {"message": "bad token"}})
+        if tool:
+            if not TOOLTOK:
+                return self._send(503, {"error": {"message": "no tool token configured"}})
+            if tok != TOOLTOK:
+                return self._send(401, {"error": {"message": "bad tool token"}})
+        else:
+            if not APPTOK:
+                return self._send(503, {"error": {"message": "no app token configured"}})
+            if tok != APPTOK:
+                return self._send(401, {"error": {"message": "bad token"}})
         msgs = body.get("messages") or []
         if not isinstance(msgs, list) or not msgs:
             return self._send(400, {"error": {"message": "messages[] required"}})
