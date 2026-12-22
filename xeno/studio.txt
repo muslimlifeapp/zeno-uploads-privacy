@@ -2,4 +2,4 @@
 # The first line that is not a comment is the tunnel base URL. That is the only value here.
 # How old the address is = this file's Last-Modified header. There is no heartbeat line.
 https://verbal-capture-extends-unavailable.trycloudflare.com
-# xeno-ready: 2026-12-22T22:26:57Z health=ok
+# xeno-ready: 2026-12-22T22:42:39Z health=ok
