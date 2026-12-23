@@ -2,4 +2,4 @@
 # The first line that is not a comment is the tunnel base URL. That is the only value here.
 # How old the address is = this file's Last-Modified header. There is no heartbeat line.
 https://perfect-willow-pollution-exterior.trycloudflare.com
-# xeno-ready: 2026-12-23T10:58:34Z health=ok
+# xeno-ready: 2026-12-23T11:14:16Z health=ok
