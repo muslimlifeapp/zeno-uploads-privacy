@@ -1,5 +1,5 @@
 # Xeno studio address for the Android app.
 # The first line that is not a comment is the tunnel base URL. That is the only value here.
 # How old the address is = this file's Last-Modified header. There is no heartbeat line.
-https://concept-wires-thing-satellite.trycloudflare.com
-# xeno-ready: 2026-12-24T13:47:03Z health=ok
+https://situations-consult-teaching-parade.trycloudflare.com
+# xeno-ready: 2026-12-24T13:57:40Z health=ok
