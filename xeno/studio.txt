@@ -2,4 +2,4 @@
 # The first line that is not a comment is the tunnel base URL. That is the only value here.
 # How old the address is = this file's Last-Modified header. There is no heartbeat line.
 https://craft-cable-swap-producers.trycloudflare.com
-# xeno-ready: 2026-12-25T14:39:33Z health=ok
+# xeno-ready: 2026-12-25T14:55:15Z health=ok
