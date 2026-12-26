@@ -1,27 +1,61 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Xeno - العنوان الحالي</title>
-<style>body{font-family:system-ui,-apple-system,sans-serif;background:#0b0b0f;color:#eee;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;line-height:1.7}a{color:#ffd400}</style>
-<h1>بنوصّلك على زينو</h1>
-<p id="s">بندوّر على العنوان الحالي…</p>
-<p id="l"></p>
+<style>
+body{font-family:system-ui,-apple-system,sans-serif;background:#0b0b0f;color:#eee;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;line-height:1.8}
+a{color:#ffd400}
+#s{font-size:15px;opacity:.85}
+#m{font-size:19px;margin:14px 0}
+#u{font-size:12px;opacity:.45;direction:ltr;word-break:break-all}
+button{margin-top:18px;background:#ffd400;color:#111;border:0;border-radius:10px;padding:12px 22px;font-size:16px;font-weight:600}
+</style>
+</head>
+<body>
+<div>
+  <div id="m">بنوصّلك على زينو</div>
+  <div id="s">بندوّر على العنوان الحالي…</div>
+  <div id="u"></div>
+  <button id="r" hidden onclick="run()">جرب تاني</button>
+</div>
 <script>
-(async () => {
-  var s = document.getElementById('s'), l = document.getElementById('l');
+var SRC = 'https://raw.githubusercontent.com/muslimlifeapp/zeno-uploads-privacy/main/xeno/studio.txt';
+function set(m,s,u){document.getElementById('m').textContent=m;document.getElementById('s').textContent=s;document.getElementById('u').textContent=u||'';}
+function retry(){document.getElementById('r').hidden=false;}
+function alive(base){
+  var ctl = new AbortController();
+  var t = setTimeout(function(){ ctl.abort(); }, 9000);
+  return fetch(base + '/health', {mode:'no-cors', cache:'no-store', signal: ctl.signal})
+    .then(function(){ clearTimeout(t); return true; })
+    .catch(function(){ clearTimeout(t); return false; });
+}
+async function run(){
+  document.getElementById('r').hidden = true;
+  set('بنوصّلك على زينو','بندوّر على العنوان الحالي…','');
+  var txt;
   try {
-    var r = await fetch('https://raw.githubusercontent.com/muslimlifeapp/zeno-uploads-privacy/main/xeno/studio.txt?x=' + Date.now(), {cache: 'no-store'});
+    var r = await fetch(SRC + '?x=' + Date.now(), {cache:'no-store'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    var t = await r.text();
-    var u = t.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.charAt(0) !== '#' && x.indexOf('https://') === 0; })[0];
-    if (!u) throw new Error('مفيش عنوان في studio.txt');
-    s.textContent = 'العنوان الحالي: ' + u;
-    l.innerHTML = '<a href="' + u + '/health">لو مااتنقلتش لوحدك، دوس هنا</a>';
-    location.replace(u + '/health');
+    txt = await r.text();
   } catch (e) {
-    s.textContent = 'مش قادر أجيب العنوان: ' + e.message;
+    set('مش قادر أجيب ملف العنوان','اتأكد من النت وجرب تاني.', e.message);
+    retry(); return;
   }
-})();
+  var u = txt.split(/\r?\n/).map(function(x){return x.trim();})
+             .filter(function(x){return x && x.charAt(0) !== '#' && x.indexOf('https://') === 0;})[0];
+  if (!u) { set('ملف العنوان فاضي','جرب تاني بعد شوية.',''); retry(); return; }
+  set('بنوصّلك على زينو','بنتأكد إن الاستوديو صاحي…', u);
+  var ok = await alive(u);
+  if (!ok) {
+    set('الاستوديو نايم','بصحيه دلوقتي — استنى دقيقة وجرب تاني. لو ما صحّش، ابعتلي.', u);
+    retry(); return;
+  }
+  set('تمام','بنفتح زينو…', u);
+  location.replace(u + '/health');
+}
+run();
 </script>
+</body>
 </html>
