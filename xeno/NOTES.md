@@ -47,4 +47,21 @@ Rules now:
    setsid nohup bash bridge_up.sh >> pub/bridge_sup.log 2>&1 &
    setsid nohup bash pg_up.sh >> pub/pg.log 2>&1 &`
   Restarting the supervisors does not touch the bridge process or the tunnel.
-## Cloudflare-first rule (26 Dec 2026)pg_up.sh now requires 10 minutes of continuous cloudflare failure (state file $P/cf_fail_since) before it may publish a pinggy address. cloudflare ok clears the timer.Backup: pg_up.sh.bak-cfwait. Revert: cp it back, then restart the pg_up supervisor only.
+## Tunnel order (26 Dec 2026)
+
+Cloudflare quick tunnel is primary. `bridge_up.sh` publishes a cloudflare URL only after
+`curl /health` returns 200 from the internet (two tries), not just the local :8098 check.
+`pg_up.sh` keeps pinggy installed and silent: it publishes a pinggy address only when the
+cloudflare URL fails two checks in a row AND the currently published address is dead. Pinggy
+free tunnels still expire after 60 minutes, so pinggy is a fallback, never the primary.
+
+Cloudflare is never put in front of Adam as a link. The address lives only in `studio.txt`,
+which the app reads on every open, so he never clicks it and never sees a Cloudflare error
+page. The 26 Dec "Error 1033" came from a cloudflared whose stdout pointed at a log file that
+had been deleted and recreated (so the log held a stale address) plus a dead `bridge_up`
+supervisor. Both were fixed; a healthy cloudflared does not produce 1033.
+
+Supervisors: `bridge_up.sh` (cloudflare quick tunnel + api server) and `pg_up.sh` (pinggy
+fallback). Backups: `bridge_up.sh.bak-cfonly`, `bridge_up.sh.bak-nocloudflare` (newest, with
+the public-health gate), `pg_up.sh.bak-cfonly`. The 26 Dec cloudflare-wait patch is reverted;
+do not re-apply it. Restarting the supervisors does not touch the bridge process or the tunnel.
