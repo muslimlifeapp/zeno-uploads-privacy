@@ -47,3 +47,4 @@ Rules now:
    setsid nohup bash bridge_up.sh >> pub/bridge_sup.log 2>&1 &
    setsid nohup bash pg_up.sh >> pub/pg.log 2>&1 &`
   Restarting the supervisors does not touch the bridge process or the tunnel.
+## Cloudflare-first rule (26 Dec 2026)pg_up.sh now requires 10 minutes of continuous cloudflare failure (state file $P/cf_fail_since) before it may publish a pinggy address. cloudflare ok clears the timer.Backup: pg_up.sh.bak-cfwait. Revert: cp it back, then restart the pg_up supervisor only.
