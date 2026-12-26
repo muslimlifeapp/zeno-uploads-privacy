@@ -241,6 +241,16 @@ class H(BaseHTTPRequestHandler):
                     conv.append({"role": role, "content": cont[:MAXTEXT]})
             if not any(x["role"] == "user" for x in conv):
                 return self._send(400, {"error": {"message": "no user message"}})
+            try:
+                _last = [x["content"] for x in conv if x["role"] == "user"][-1]
+                _kb = __import__("kbhook").block(_last)
+                if _kb:
+                    if conv and conv[0]["role"] == "system":
+                        conv[0]["content"] = conv[0]["content"] + _kb
+                    else:
+                        conv.insert(0, {"role": "system", "content": _kb})
+            except Exception:
+                pass
             payload = {"messages": conv, "max_tokens": want,
                        "temperature": 0.4, "top_p": 0.85, "top_k": 20,
                        "repeat_penalty": 1.15,
