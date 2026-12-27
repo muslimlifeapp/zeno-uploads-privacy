@@ -235,6 +235,8 @@ class H(BaseHTTPRequestHandler):
         try:
             import xr
             sysmsg = (getattr(xr, "P", "") or "") + (getattr(xr, "CAP", "") or "")
+        _eta = ("\n\nETA_LINE: لو الطلب محتاج أكتر من خطوة (بحث أو تنزيل أو مونتاج)، ابدأ ردك بسطر واحد قصير بالمصري تقول فيه هتعمل إيه وقد إيه هياخد وقت، مثال: \"هجيب الكليب وأقصّه، ده ممكن ياخد ٤-٥ دقايق\". متكتبش السطر ده لو الرد بسيط.")
+        sysmsg = sysmsg + _eta
             conv = []
             if sysmsg:
                 conv.append({"role": "system", "content": sysmsg})
