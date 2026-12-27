@@ -26,6 +26,11 @@ MAXTEXT = 2000
 sys.path.insert(0, BOT)
 
 
+ETA_TXT = ("\n\nلو الطلب محتاج أكتر من خطوة (بحث أو تنزيل أو مونتاج)، ابدأ ردك بسطر واحد قصير بالمصري "
+           "تقول فيه هتعمل إيه وقد إيه هياخد وقت، مثال: \"هجيب الكليب وأقصّه، ده ممكن ياخد ٤-٥ دقايق\". "
+           "متكتبش السطر ده لو الرد بسيط.")
+
+
 def _pgrep(pat):
     try:
         out = subprocess.run(["pgrep", "-f", pat], capture_output=True, text=True, timeout=5).stdout.split()
@@ -237,7 +242,7 @@ class H(BaseHTTPRequestHandler):
             sysmsg = (getattr(xr, "P", "") or "") + (getattr(xr, "CAP", "") or "")
             conv = []
             if sysmsg:
-                conv.append({"role": "system", "content": sysmsg})
+                conv.append({"role": "system", "content": sysmsg + ETA_TXT})
             for m in msgs[-12:]:
                 if not isinstance(m, dict):
                     continue
@@ -282,9 +287,9 @@ class H(BaseHTTPRequestHandler):
         })
 
 
-    def _stream_sse(self, conv, want):
+    def _stream_sse(self, conv, want):  # SSE2
         """OpenAI-shaped SSE: choices[0].delta.content, ends with [DONE]."""
-        import json as _json, http.client, socket, time as _t, xr as _xr
+        import json as _json, http.client, queue as _q, threading as _th, xr as _xr
         payload = {"messages": conv, "max_tokens": want,
                    "temperature": 0.4, "top_p": 0.85, "top_k": 20,
                    "repeat_penalty": 1.15, "stream": True,
@@ -300,47 +305,66 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return
         w = self.wfile
+        q = _q.Queue()
+
         def wl(txt):
             w.write(txt.encode("utf-8"))
             w.flush()
+
         try:
             wl(": open\n\n")
         except Exception:
             return
-        conn = None
+
+        def reader():
+            conn = None
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", _xr.PORT, timeout=600)
+                conn.request("POST", "/v1/chat/completions",
+                             body=_json.dumps(payload),
+                             headers={"Content-Type": "application/json"})
+                r = conn.getresponse()
+                while True:
+                    raw = r.readline()
+                    if not raw:
+                        q.put(None)
+                        break
+                    q.put(raw)
+            except Exception as e:
+                q.put(("ERR", str(e)[:200]))
+            finally:
+                try:
+                    if conn:
+                        conn.close()
+                except Exception:
+                    pass
+
+        _th.Thread(target=reader, daemon=True).start()
         done = False
         err = None
-        try:
-            conn = http.client.HTTPConnection("127.0.0.1", _xr.PORT, timeout=15)
-            conn.request("POST", "/v1/chat/completions",
-                         body=_json.dumps(payload),
-                         headers={"Content-Type": "application/json"})
-            r = conn.getresponse()
-            while True:
+        while True:
+            try:
+                item = q.get(timeout=12)
+            except _q.Empty:
                 try:
-                    raw = r.readline()
-                except socket.timeout:
                     wl(": ping\n\n")
                     continue
-                except Exception as e:
-                    err = str(e)[:200]
-                    break
-                if not raw:
-                    break
-                line = raw.decode("utf-8", "replace").rstrip("\n")
-                if line.startswith("data: [DONE]"):
-                    done = True
-                wl(line + "\n")
-                if done:
-                    break
-        except Exception as e:
-            err = str(e)[:200]
-        finally:
+                except Exception:
+                    return
+            if item is None:
+                break
+            if isinstance(item, tuple):
+                err = item[1]
+                break
+            line = item.decode("utf-8", "replace").rstrip("\n")
+            if line.startswith("data: [DONE]"):
+                done = True
             try:
-                if conn:
-                    conn.close()
+                wl(line + "\n")
             except Exception:
-                pass
+                return
+            if done:
+                break
         if not done:
             try:
                 wl("data: " + _json.dumps({"error": {"message": err or "stream ended without terminator", "type": "stream_error"}}, ensure_ascii=False) + "\n\n")
