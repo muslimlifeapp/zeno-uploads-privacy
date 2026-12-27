@@ -218,11 +218,19 @@ class H(BaseHTTPRequestHandler):
         msgs = body.get("messages") or []
         if not isinstance(msgs, list) or not msgs:
             return self._send(400, {"error": {"message": "messages[] required"}})
+        if tool:
+            try:
+                _lm = msgs[-1] if isinstance(msgs[-1], dict) else {}
+                self.log_message("tool-round role=%s name=%s chars=%d", str(_lm.get("role")), str(_lm.get("name") or ""), len(str(_lm.get("content") or "")))
+            except Exception:
+                pass
         try:
             want = int(body.get("max_tokens") or 800)
         except Exception:
             want = 800
         want = max(64, min(want, 1200))
+        if not body.get("stream"):
+            want = min(want, 160)  # CAP_PLAIN 2.4tok/s
         t0 = time.time()
         try:
             import xr
@@ -251,6 +259,8 @@ class H(BaseHTTPRequestHandler):
                         conv.insert(0, {"role": "system", "content": _kb})
             except Exception:
                 pass
+            if body.get("stream"):
+                return self._stream_sse(conv, want)
             payload = {"messages": conv, "max_tokens": want,
                        "temperature": 0.4, "top_p": 0.85, "top_k": 20,
                        "repeat_penalty": 1.15,
@@ -270,6 +280,73 @@ class H(BaseHTTPRequestHandler):
             "usage": us,
             "seconds": round(time.time() - t0, 2),
         })
+
+
+    def _stream_sse(self, conv, want):
+        """OpenAI-shaped SSE: choices[0].delta.content, ends with [DONE]."""
+        import json as _json, http.client, socket, time as _t, xr as _xr
+        payload = {"messages": conv, "max_tokens": want,
+                   "temperature": 0.4, "top_p": 0.85, "top_k": 20,
+                   "repeat_penalty": 1.15, "stream": True,
+                   "chat_template_kwargs": {"enable_thinking": False}}
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache, no-transform")
+            self.send_header("X-Accel-Buffering", "no")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+        except Exception:
+            return
+        w = self.wfile
+        def wl(txt):
+            w.write(txt.encode("utf-8"))
+            w.flush()
+        try:
+            wl(": open\n\n")
+        except Exception:
+            return
+        conn = None
+        done = False
+        err = None
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", _xr.PORT, timeout=15)
+            conn.request("POST", "/v1/chat/completions",
+                         body=_json.dumps(payload),
+                         headers={"Content-Type": "application/json"})
+            r = conn.getresponse()
+            while True:
+                try:
+                    raw = r.readline()
+                except socket.timeout:
+                    wl(": ping\n\n")
+                    continue
+                except Exception as e:
+                    err = str(e)[:200]
+                    break
+                if not raw:
+                    break
+                line = raw.decode("utf-8", "replace").rstrip("\n")
+                if line.startswith("data: [DONE]"):
+                    done = True
+                wl(line + "\n")
+                if done:
+                    break
+        except Exception as e:
+            err = str(e)[:200]
+        finally:
+            try:
+                if conn:
+                    conn.close()
+            except Exception:
+                pass
+        if not done:
+            try:
+                wl("data: " + _json.dumps({"error": {"message": err or "stream ended without terminator", "type": "stream_error"}}, ensure_ascii=False) + "\n\n")
+                wl("data: [DONE]\n\n")
+            except Exception:
+                pass
 
 
 def main():
