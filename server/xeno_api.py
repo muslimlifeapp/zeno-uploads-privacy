@@ -381,6 +381,16 @@ class H(BaseHTTPRequestHandler):
             line = item.decode("utf-8", "replace").rstrip("\n")
             if line.startswith("data: [DONE]"):
                 done = True
+            elif line.startswith("data: "):  # SSE-NULL-FIX
+                try:
+                    _o = _json.loads(line[6:])
+                    for _c in (_o.get("choices") or []):
+                        _d = _c.get("delta") or {}
+                        if _d.get("content", "") is None:
+                            _d["content"] = ""
+                    line = "data: " + _json.dumps(_o, ensure_ascii=False)
+                except Exception:
+                    pass
             try:
                 wl(line + "\n")
             except Exception:
