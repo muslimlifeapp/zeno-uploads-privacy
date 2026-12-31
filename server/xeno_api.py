@@ -252,10 +252,18 @@ class H(BaseHTTPRequestHandler):
             except Exception:
                 pass
         try:
-            want = int(body.get("max_tokens") or 800)
+            want = int(body.get("max_tokens") or 300)  # CAP-SHORT
         except Exception:
             want = 800
         want = max(64, min(want, 1200))
+        if not body.get("max_tokens"):  # CAP-SHORT
+            try:
+                _u = str((msgs[-1] or {}).get("content") or "")
+            except Exception:
+                _u = ""
+            if len(_u) <= 80:
+                want = 220
+
         if not body.get("stream"):
             want = min(want, 160)  # CAP_PLAIN 2.4tok/s
         t0 = time.time()
@@ -452,6 +460,24 @@ try:
 except Exception as _e:
     print("looks wire fail", _e)
 
+def _warmup():  # WARMUP-XENO
+    import threading as _th, time as _t
+    def _run():
+        for _i in range(40):
+            try:
+                import xr as _x, json as _j, urllib.request as _u
+                _u.urlopen(_u.Request("http://127.0.0.1:%d/v1/chat/completions" % _x.PORT,
+                    _j.dumps({"messages": [{"role": "user", "content": "hi"}], "max_tokens": 1,
+                              "temperature": 0.0,
+                              "chat_template_kwargs": {"enable_thinking": False}}).encode(),
+                    {"Content-Type": "application/json"}), timeout=900).read()
+                return
+            except Exception:
+                _t.sleep(10)
+    _th.Thread(target=_run, daemon=True).start()
+
+
 if __name__ == "__main__":
+    _warmup()
     main()
 
