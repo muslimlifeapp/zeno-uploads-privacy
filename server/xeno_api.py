@@ -99,6 +99,13 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         if u.path == "/health":
             return self._send(200, health())
+        if u.path == "/dump":
+            try:
+                p = os.path.expanduser("~/xeno/state/dump.json")
+                obj = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {"ok": False, "error": "no dump yet"}
+                return self._send(200, obj)
+            except Exception as ex:
+                return self._send(500, {"ok": False, "error": "dump: %s" % ex})
         if u.path == "/chat":
             q = parse_qs(u.query)
             return self._chat((q.get("text") or [""])[0], (q.get("t") or [""])[0])
@@ -134,6 +141,21 @@ class H(BaseHTTPRequestHandler):
             return self._oai(body)
         if u.path in ("/v1/tool/chat/completions", "/tool/chat/completions"):
             return self._oai(body, tool=True)
+        if u.path == "/dump":
+            tok = self.headers.get("X-Dump") or self.headers.get("X-Token") or ""
+            if not (APPTOK and tok == APPTOK):
+                return self._send(401, {"ok": False, "error": "bad dump token"})
+            if not raw or len(raw) > 4000000:
+                return self._send(400, {"ok": False, "error": "bad body", "got": len(raw)})
+            try:
+                json.loads(raw)
+            except Exception as ex:
+                return self._send(400, {"ok": False, "error": "bad json: %s" % str(ex)[:80]})
+            p = os.path.expanduser("~/xeno/state/dump.json")
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(raw)
+            return self._send(200, {"ok": True, "bytes": len(raw), "path": p})
         if u.path != "/chat":
             return self._send(404, {"ok": False, "error": "not found"})
         tok = self.headers.get("X-Token") or body.get("token") or ""
